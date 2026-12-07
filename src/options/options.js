@@ -14,6 +14,10 @@ function readLlmForm() {
 
 function syncModeUI() {
   $("llmSettings").classList.toggle("disabled", !$("modeLlm").checked);
+  const isChrome = $("provider").value === "chrome";
+  $("serverFields").style.display = isChrome ? "none" : "";
+  $("chromeHint").style.display = isChrome ? "" : "none";
+  $("ollamaHint").style.display = isChrome ? "none" : "";
 }
 
 async function load() {
@@ -37,6 +41,7 @@ $("modeHeuristic").addEventListener("change", syncModeUI);
 $("modeLlm").addEventListener("change", syncModeUI);
 
 $("provider").addEventListener("change", () => {
+  syncModeUI();
   // Offer sensible default ports when switching providers and the URL is still a default.
   const url = $("baseUrl").value.trim();
   if ($("provider").value === "openai" && (url === "" || url === "http://localhost:11434")) {

@@ -6,7 +6,7 @@
 
 import { getSettings } from "./settings.js";
 import { planGroups, groupKeyForUrl, titleForKey, colorForKey } from "./grouping/heuristic.js";
-import { planGroupsWithLLM, testConnection } from "./grouping/llm.js";
+import { planGroupsWithLLM, testConnection, checkAvailability } from "./grouping/llm.js";
 
 const NO_GROUP = chrome.tabGroups.TAB_GROUP_ID_NONE; // -1
 
@@ -16,6 +16,8 @@ const pendingRuns = new Map();
 const ourMoves = new Set();
 /** windowId currently being processed – prevents overlapping passes */
 const inFlight = new Set();
+/** Last known LLM liveness, surfaced in the popup. */
+let llmState = { online: null, checkedAt: 0 };
 
 // ---------------------------------------------------------------------------
 // Event wiring
@@ -88,9 +90,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
           const tabs = await chrome.tabs.query({ windowId: win.id });
           const groups = await chrome.tabGroups.query({ windowId: win.id });
+          if (s.mode === "llm") {
+            llmState = { online: await checkAvailability(s.llm), checkedAt: Date.now() };
+          }
           sendResponse({
             ok: true,
             settings: s,
+            llmOnline: s.mode === "llm" ? llmState.online : null,
             tabCount: tabs.length,
             ungrouped: tabs.filter((t) => t.groupId === NO_GROUP).length,
             groupCount: groups.length,
@@ -173,7 +179,16 @@ async function groupWindow(windowId, { force }) {
     let remaining = candidates;
     let joinedCount = 0;
 
-    if (settings.mode === "heuristic") {
+    // LLM mode degrades to heuristics when the local model isn't reachable,
+    // so Ollama / LM Studio only needs to be running when you want smart groups.
+    let useLLM = settings.mode === "llm";
+    if (useLLM) {
+      useLLM = await checkAvailability(settings.llm);
+      llmState = { online: useLLM, checkedAt: Date.now() };
+      if (!useLLM) console.info("[Tably] local LLM offline – grouping by site instead");
+    }
+
+    if (!useLLM) {
       // 1) Join existing groups whose title matches the tab's heuristic title.
       remaining = [];
       const joins = new Map(); // groupId -> tabIds
@@ -194,7 +209,13 @@ async function groupWindow(windowId, { force }) {
       // 2) Plan brand-new groups for the rest.
       plans = planGroups(remaining, settings);
     } else {
-      plans = await planGroupsWithLLM(candidates, [...byTitle.keys()], settings);
+      try {
+        plans = await planGroupsWithLLM(candidates, [...byTitle.keys()], settings);
+      } catch (e) {
+        console.warn("[Tably] LLM call failed, falling back to heuristics:", e?.message || e);
+        llmState = { online: false, checkedAt: Date.now() };
+        plans = planGroups(candidates, settings);
+      }
     }
 
     let created = 0;

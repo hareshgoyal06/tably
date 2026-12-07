@@ -19,7 +19,18 @@ async function refresh() {
   $("groupCount").textContent = res.groupCount;
   $("ungrouped").textContent = res.ungrouped;
   $("autoGroup").checked = !!res.settings.autoGroup;
-  $("mode").textContent = res.settings.mode === "llm" ? `LLM · ${res.settings.llm.model}` : "offline";
+  const pill = $("mode");
+  if (res.settings.mode !== "llm") {
+    pill.textContent = "by site";
+    pill.title = "Grouping by website (offline)";
+  } else if (res.llmOnline) {
+    const label = res.settings.llm.provider === "chrome" ? "Chrome AI" : res.settings.llm.model;
+    pill.textContent = `LLM · ${label}`;
+    pill.title = "Local model is reachable – grouping by topic";
+  } else {
+    pill.textContent = "LLM offline → by site";
+    pill.title = "Local model not running – falling back to grouping by website. Start Ollama / LM Studio to enable topic grouping.";
+  }
 }
 
 $("groupNow").addEventListener("click", async (e) => {

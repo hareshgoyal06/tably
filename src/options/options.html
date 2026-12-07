@@ -41,25 +41,34 @@
         </label>
         <label class="row">
           <input type="radio" name="mode" value="llm" id="modeLlm" />
-          <span><strong>Local LLM (by topic)</strong> – uses a model running on your machine to group by task. Nothing leaves localhost.</span>
+          <span><strong>Local LLM (by topic)</strong> – uses a model on your machine to group by task. Nothing leaves your computer.
+            If the model isn't running, Tably silently falls back to grouping by site – so you only need Ollama / LM Studio open when you want smarter groups.</span>
         </label>
 
         <div id="llmSettings" class="sub">
           <label class="field">
             <span>Provider</span>
             <select id="provider">
+              <option value="chrome">Chrome built-in AI (Gemini Nano) – no server needed</option>
               <option value="ollama">Ollama</option>
               <option value="openai">OpenAI-compatible (LM Studio, llama.cpp, Jan, vLLM…)</option>
             </select>
           </label>
-          <label class="field">
-            <span>Base URL</span>
-            <input type="text" id="baseUrl" placeholder="http://localhost:11434" />
-          </label>
-          <label class="field">
-            <span>Model</span>
-            <input type="text" id="model" placeholder="llama3.2" />
-          </label>
+          <div id="serverFields">
+            <label class="field">
+              <span>Base URL</span>
+              <input type="text" id="baseUrl" placeholder="http://localhost:11434" />
+            </label>
+            <label class="field">
+              <span>Model</span>
+              <input type="text" id="model" placeholder="llama3.2" />
+            </label>
+          </div>
+          <p class="hint" id="chromeHint">
+            Runs entirely inside Chrome using Gemini Nano – nothing to install or keep running.
+            Requires Chrome 138+ and a capable machine (≈22 GB free disk, 4 GB+ VRAM or 16 GB RAM).
+            The first <em>Test connection</em> triggers a one-time background download.
+          </p>
           <label class="field">
             <span>Max tabs per request</span>
             <input type="number" id="maxTabsPerRequest" min="5" max="200" />
@@ -72,7 +81,7 @@
             <button id="testLlm" type="button">Test connection</button>
             <span id="testResult"></span>
           </div>
-          <p class="hint">
+          <p class="hint" id="ollamaHint">
             Ollama: <code>ollama pull llama3.2</code> then <code>ollama serve</code>. Ollama allows
             <code>chrome-extension://</code> origins by default; if you see a CORS error, start it with
             <code>OLLAMA_ORIGINS="chrome-extension://*" ollama serve</code>.

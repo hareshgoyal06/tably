@@ -41,6 +41,27 @@ Shortcuts can be changed at `chrome://extensions/shortcuts`.
 
 ## Local LLM mode
 
+Three ways to get topic-based grouping, all 100% on-device:
+
+| Provider | Needs a running process? | Setup |
+| --- | --- | --- |
+| **Chrome built-in AI (Gemini Nano)** | **No** – runs inside Chrome | Chrome 138+, capable hardware; one-time model download |
+| **Ollama** | Only while you want smart groups | `ollama pull llama3.2` |
+| **OpenAI-compatible** (LM Studio, llama.cpp, Jan, vLLM) | Only while you want smart groups | enable the server + CORS |
+
+> **You don't have to keep a server running.** Before every grouping pass Tably does a ~1 s
+> liveness probe. If the model isn't reachable it quietly groups by site instead – no errors,
+> no delays. The popup shows `LLM · llama3.2` when the model is live and `LLM offline → by site`
+> when it isn't. Launch Ollama when you want it; quit it when you don't.
+
+### Chrome built-in AI (no server)
+
+1. Settings → **Local LLM** → Provider: **Chrome built-in AI** → **Test connection**.
+2. The first test triggers Chrome's one-time Gemini Nano download (a few GB). Test again once it reports `available`.
+3. Requirements: Chrome 138+, ≈22 GB free disk, 4 GB+ VRAM **or** 16 GB RAM. On older Chrome, enable `chrome://flags/#prompt-api-for-gemini-nano` and `chrome://flags/#optimization-guide-on-device-model`.
+
+### Ollama
+
 1. Install [Ollama](https://ollama.com) and pull a small model:
    ```bash
    ollama pull llama3.2      # ~2 GB, fast

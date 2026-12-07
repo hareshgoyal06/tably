@@ -49,11 +49,78 @@ export async function planGroupsWithLLM(tabs, existingGroupNames, settings) {
 
 export async function testConnection(cfg) {
   const started = Date.now();
+  if (cfg.provider === "chrome") {
+    const state = await chromeModelAvailability();
+    if (state !== "available") {
+      throw new Error(
+        state === "unavailable"
+          ? "Chrome built-in model not supported on this device/Chrome version (needs Chrome 138+, 22 GB free disk, 4 GB+ VRAM or 16 GB RAM)."
+          : `Chrome built-in model is ${state}. Click Test again in a minute – Chrome downloads it in the background.`,
+      );
+    }
+  }
   const raw = await chatCompletion(cfg, "Reply with the single word: pong", "ping", 10000);
   return { ok: true, ms: Date.now() - started, reply: raw.trim().slice(0, 80) };
 }
 
+/**
+ * Cheap liveness probe so we can fall back to heuristics instantly when the
+ * local server isn't running (instead of waiting on a long timeout).
+ * Never throws.
+ */
+export async function checkAvailability(cfg, timeoutMs = 1500) {
+  try {
+    if (cfg.provider === "chrome") {
+      return (await chromeModelAvailability()) === "available";
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const base = cfg.baseUrl.replace(/\/+$/, "");
+    const url = cfg.provider === "ollama" ? `${base}/api/tags` : `${base}/v1/models`;
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      return res.ok;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return false;
+  }
+}
+
+// ---- Chrome built-in Prompt API (Gemini Nano) ----
+// https://developer.chrome.com/docs/extensions/ai/prompt-api
+
+async function chromeModelAvailability() {
+  if (typeof LanguageModel === "undefined") return "unavailable";
+  try {
+    const state = await LanguageModel.availability();
+    // Kick off the download if Chrome says it can but hasn't yet.
+    if (state === "downloadable") {
+      LanguageModel.create().catch(() => {});
+    }
+    return state;
+  } catch {
+    return "unavailable";
+  }
+}
+
+async function chromePrompt(system, user) {
+  const session = await LanguageModel.create({
+    initialPrompts: [{ role: "system", content: system }],
+    temperature: 0.1,
+    topK: 3,
+  });
+  try {
+    return await session.prompt(user);
+  } finally {
+    session.destroy?.();
+  }
+}
+
 async function chatCompletion(cfg, system, user, timeoutOverride) {
+  if (cfg.provider === "chrome") return chromePrompt(system, user);
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutOverride ?? cfg.timeoutMs ?? 30000);
   const base = cfg.baseUrl.replace(/\/+$/, "");
