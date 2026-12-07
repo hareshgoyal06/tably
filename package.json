@@ -1,0 +1,16 @@
+{
+  "name": "tably",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that automatically groups tabs – offline heuristics or a local LLM.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "zip": "rm -f tably.zip && zip -r tably.zip manifest.json icons src -x '*.DS_Store'"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

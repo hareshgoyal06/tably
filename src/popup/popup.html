@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Tably</h1>
+      <span id="mode" class="pill"></span>
+    </header>
+
+    <div class="stats">
+      <div><strong id="tabCount">–</strong><span>tabs</span></div>
+      <div><strong id="groupCount">–</strong><span>groups</span></div>
+      <div><strong id="ungrouped">–</strong><span>loose</span></div>
+    </div>
+
+    <button id="groupNow" class="primary">Group tabs now</button>
+    <button id="ungroupAll">Ungroup all</button>
+
+    <label class="toggle">
+      <input type="checkbox" id="autoGroup" />
+      <span>Auto-group new tabs</span>
+    </label>
+
+    <footer>
+      <a href="#" id="openOptions">Settings</a>
+      <span id="status"></span>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

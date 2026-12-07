@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Tably – Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Tably settings</h1>
+
+      <section>
+        <h2>Behaviour</h2>
+        <label class="row">
+          <input type="checkbox" id="autoGroup" />
+          <span>Automatically group new / navigated tabs</span>
+        </label>
+        <label class="row">
+          <input type="checkbox" id="collapseInactive" />
+          <span>Collapse groups that don't contain the active tab</span>
+        </label>
+        <label class="field">
+          <span>Minimum tabs before a new group is created</span>
+          <input type="number" id="minTabsPerGroup" min="1" max="10" />
+        </label>
+        <label class="field">
+          <span>Delay after a tab change before grouping (ms)</span>
+          <input type="number" id="debounceMs" min="0" step="100" />
+        </label>
+        <label class="field">
+          <span>Never group these domains (one per line)</span>
+          <textarea id="excludedDomains" rows="4" placeholder="example.com&#10;mail.google.com"></textarea>
+        </label>
+      </section>
+
+      <section>
+        <h2>Grouping engine</h2>
+        <label class="row">
+          <input type="radio" name="mode" value="heuristic" id="modeHeuristic" />
+          <span><strong>Offline (by site)</strong> – instant, no setup. Groups tabs from the same site.</span>
+        </label>
+        <label class="row">
+          <input type="radio" name="mode" value="llm" id="modeLlm" />
+          <span><strong>Local LLM (by topic)</strong> – uses a model running on your machine to group by task. Nothing leaves localhost.</span>
+        </label>
+
+        <div id="llmSettings" class="sub">
+          <label class="field">
+            <span>Provider</span>
+            <select id="provider">
+              <option value="ollama">Ollama</option>
+              <option value="openai">OpenAI-compatible (LM Studio, llama.cpp, Jan, vLLM…)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Base URL</span>
+            <input type="text" id="baseUrl" placeholder="http://localhost:11434" />
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <input type="text" id="model" placeholder="llama3.2" />
+          </label>
+          <label class="field">
+            <span>Max tabs per request</span>
+            <input type="number" id="maxTabsPerRequest" min="5" max="200" />
+          </label>
+          <label class="field">
+            <span>Timeout (ms)</span>
+            <input type="number" id="timeoutMs" min="1000" step="1000" />
+          </label>
+          <div class="actions">
+            <button id="testLlm" type="button">Test connection</button>
+            <span id="testResult"></span>
+          </div>
+          <p class="hint">
+            Ollama: <code>ollama pull llama3.2</code> then <code>ollama serve</code>. Ollama allows
+            <code>chrome-extension://</code> origins by default; if you see a CORS error, start it with
+            <code>OLLAMA_ORIGINS="chrome-extension://*" ollama serve</code>.
+          </p>
+        </div>
+      </section>
+
+      <footer>
+        <button id="save" class="primary" type="button">Save</button>
+        <span id="saveStatus"></span>
+      </footer>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
