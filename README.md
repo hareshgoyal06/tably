@@ -108,8 +108,11 @@ src/
 3. **Heuristic**: each tab maps to a registrable domain (`docs.google.com` style subdomains are
    kept separate for Google products). Tabs matching an existing group's title join it; the rest
    are bucketed and any bucket ≥ `minTabsPerGroup` becomes a new group.
-4. **LLM**: tab `id / title / url` plus existing group names are sent to the local model, which
-   returns strict JSON. Output is validated (known ids only, no duplicates, valid colours).
+4. **LLM**: tab `id / title / url` plus existing groups (name + sample titles) are sent to the local
+   model, which is asked to group by *purpose* ("what job is this tab helping with?") rather than by
+   site, and returns strict JSON. Output is validated (known ids only, no duplicates, valid colours).
+   **Group now** in LLM mode re-plans *every* tab in the window so tabs can move between groups;
+   auto-grouping only places new/loose tabs into the existing structure.
 5. Groups are created/updated via `chrome.tabs.group` + `chrome.tabGroups.update`.
 
 ## Development

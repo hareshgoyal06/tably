@@ -159,26 +159,6 @@ async function groupWindow(windowId, { force }) {
     const userUngrouped = force ? new Set() : await getUserUngrouped();
     if (force) await clearUserUngrouped();
 
-    const candidates = allTabs.filter(
-      (t) =>
-        t.groupId === NO_GROUP &&
-        !t.pinned &&
-        t.id != null &&
-        !userUngrouped.has(t.id) &&
-        groupKeyForUrl(t.url || t.pendingUrl || "", settings.excludedDomains) !== null,
-    );
-    if (candidates.length === 0) return { grouped: 0, created: 0 };
-
-    const existingGroups = await chrome.tabGroups.query({ windowId });
-    const byTitle = new Map();
-    for (const g of existingGroups) {
-      if (g.title) byTitle.set(normalizeTitle(g.title), g.id);
-    }
-
-    let plans;
-    let remaining = candidates;
-    let joinedCount = 0;
-
     // LLM mode degrades to heuristics when the local model isn't reachable,
     // so Ollama / LM Studio only needs to be running when you want smart groups.
     let useLLM = settings.mode === "llm";
@@ -187,6 +167,37 @@ async function groupWindow(windowId, { force }) {
       llmState = { online: useLLM, checkedAt: Date.now() };
       if (!useLLM) console.info("[Tably] local LLM offline – grouping by site instead");
     }
+
+    const eligible = (t) =>
+      !t.pinned &&
+      t.id != null &&
+      groupKeyForUrl(t.url || t.pendingUrl || "", settings.excludedDomains) !== null;
+
+    // With the LLM and an explicit "Group now", re-plan EVERY tab so tabs can move
+    // between groups by purpose. Otherwise only touch loose tabs.
+    const regroupAll = useLLM && force;
+    const candidates = allTabs.filter(
+      (t) => eligible(t) && (regroupAll || (t.groupId === NO_GROUP && !userUngrouped.has(t.id))),
+    );
+    if (candidates.length === 0) return { grouped: 0, created: 0 };
+
+    const existingGroups = await chrome.tabGroups.query({ windowId });
+    const byTitle = new Map();
+    const groupContext = []; // {name, tabs:[titles]} for the LLM
+    for (const g of existingGroups) {
+      if (!g.title) continue;
+      byTitle.set(normalizeTitle(g.title), g.id);
+      if (!regroupAll) {
+        groupContext.push({
+          name: g.title,
+          tabs: allTabs.filter((t) => t.groupId === g.id).map((t) => t.title || t.url || ""),
+        });
+      }
+    }
+
+    let plans;
+    let remaining = candidates;
+    let joinedCount = 0;
 
     if (!useLLM) {
       // 1) Join existing groups whose title matches the tab's heuristic title.
@@ -210,7 +221,16 @@ async function groupWindow(windowId, { force }) {
       plans = planGroups(remaining, settings);
     } else {
       try {
-        plans = await planGroupsWithLLM(candidates, [...byTitle.keys()], settings);
+        plans = await planGroupsWithLLM(candidates, groupContext, settings);
+        if (regroupAll) {
+          // Fresh plan: dissolve old groups first so names/colours come from the new plan.
+          const ids = candidates.filter((t) => t.groupId !== NO_GROUP).map((t) => t.id);
+          if (ids.length) {
+            markOurs(ids);
+            await chrome.tabs.ungroup(ids);
+          }
+          byTitle.clear();
+        }
       } catch (e) {
         console.warn("[Tably] LLM call failed, falling back to heuristics:", e?.message || e);
         llmState = { online: false, checkedAt: Date.now() };
