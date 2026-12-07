@@ -87,6 +87,12 @@ Pick **OpenAI-compatible** as the provider and point *Base URL* at your server:
 | Jan | `http://localhost:1337` |
 | vLLM | `http://localhost:8000` |
 
+#### Model on another machine (LAN)
+
+Run the server bound to all interfaces, e.g. `llama-server ... --port 11203 --host 0.0.0.0`, then set
+Base URL to `http://<that-machine-ip>:11203`. Tably will ask for permission to contact that host when
+you click **Test connection** / **Save** (localhost needs no prompt). Traffic stays on your network.
+
 If the model returns something unusable, Tably automatically falls back to the offline
 heuristic so you still get groups.
 
@@ -136,8 +142,8 @@ PRs and issues welcome.
 ## Privacy
 
 Tably reads tab titles and URLs to decide on groups. In offline mode nothing leaves the
-browser. In LLM mode titles/URLs are sent **only** to the local URL you configure
-(`localhost` / `127.0.0.1` are the only hosts the extension is permitted to contact).
+browser. In LLM mode titles/URLs are sent **only** to the server URL you configure. `localhost` is allowed by
+default; any other host (e.g. a machine on your LAN) requires an explicit permission prompt you approve.
 
 ## License
 

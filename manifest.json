@@ -5,6 +5,7 @@
   "description": "Automatically groups your Chrome tabs. Works offline with smart domain heuristics, or use a local LLM (Ollama / LM Studio) for semantic grouping. No cloud, no tracking.",
   "permissions": ["tabs", "tabGroups", "storage", "alarms"],
   "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "src/background.js",
     "type": "module"
